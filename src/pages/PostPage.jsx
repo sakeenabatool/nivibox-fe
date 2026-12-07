@@ -76,7 +76,12 @@ export default function PostPage({ postId }) {
                             refreshKey={`${post.title}|${post.body}|${post.category}`}
                         />
                     )}
-                    <CommentSection postId={post.id} onCountChange={changeCount} />
+                    <CommentSection
+                        postId={post.id}
+                        post={post}
+                        onCountChange={changeCount}
+                        jobsRefreshKey={`${post.body}|${post.gptConsent}|${(post.mentions || []).length}`}
+                    />
                 </>
             )}
         </div>

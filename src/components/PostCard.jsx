@@ -6,8 +6,10 @@ import { getErrorMessage } from "../api/client";
 import { useAuth } from "../hooks/useAuth";
 import { useCategories } from "../hooks/useCategories";
 import { formatDate } from "../utils/format";
+import { mentionsAi } from "../utils/mentions";
 import Avatar from "./Avatar";
 import Icon from "./Icon";
+import MentionText from "./MentionText";
 import { ModerationNote, ModerationTags } from "./ModerationBadge";
 import { moderationMessage } from "../utils/moderation";
 import PostForm from "./PostForm";
@@ -60,10 +62,13 @@ export default function PostCard({ post, onUpdated, onDeleted, linkToDetail = tr
         }
     }
 
-    async function handleSave(title, body, category, visibility) {
-        const { post: updated, moderation } = await postsApi.update(post.id, title, body, category, visibility);
+    async function handleSave(title, body, category, visibility, gptOptions) {
+        const { post: updated, moderation } = await postsApi.update(post.id, title, body, category, visibility, gptOptions);
         onUpdated?.(updated);
-        setNotice(moderationMessage(moderation) || "");
+        const gptNote = mentionsAi(updated.mentions) && linkToDetail
+            ? " GPT's reply will appear in the comments on the post's page."
+            : "";
+        setNotice(`${moderationMessage(moderation) || ""}${gptNote}`.trim());
         setEditing(false);
     }
 
@@ -89,6 +94,8 @@ export default function PostCard({ post, onUpdated, onDeleted, linkToDetail = tr
                     initialBody={post.body}
                     initialCategory={post.category}
                     initialVisibility={post.visibility || "public"}
+                    initialMentions={post.mentions || []}
+                    initialGptConsent={Boolean(post.gptConsent)}
                     postId={post.id}
                     categories={categories}
                     submitLabel="Save changes"
@@ -116,7 +123,7 @@ export default function PostCard({ post, onUpdated, onDeleted, linkToDetail = tr
                         )}
                         <ModerationTags status={post.moderationStatus} visibility={post.visibility} />
                     </p>
-                    <p className="post-body">{post.body}</p>
+                    <MentionText className="post-body" text={post.body} mentions={post.mentions} />
                     <ModerationNote status={post.moderationStatus} reason={post.moderationReason} />
                     {isOwner && <PostSummary post={post} onUpdated={onUpdated} />}
                     {notice && <p className="state state-notice" role="status">{notice}</p>}

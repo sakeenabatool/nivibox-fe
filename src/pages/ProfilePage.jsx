@@ -142,13 +142,21 @@ export default function ProfilePage({ userId }) {
                 <div className="profile-head">
                     <Avatar user={profile} size="lg" alt={profile.avatarUrl ? `Profile photo of ${profile.name}` : ""} />
                     <h1>{profile.name}</h1>
+                    {profile.isAi && <span className="tag tag-ai">AI</span>}
                 </div>
                 <p className="meta">
                     Joined {formatDate(profile.createdAt)} · {profile.postCount === 1 ? "1 post" : `${profile.postCount} posts`}
                 </p>
                 {isMe && <p className="meta">Your email: {profile.email}</p>}
 
-                {!isMe && (
+                {profile.isAi && (
+                    <Notice>
+                        {profile.name} is an AI assistant, not a person. Mention @{profile.name} in a post or comment
+                        and it replies in that thread. It cannot be messaged, followed or blocked, and it never logs in.
+                    </Notice>
+                )}
+
+                {!isMe && !profile.isAi && (
                     <>
                         {profile.isBlockedByMe && (
                             <Notice>You have blocked {profile.name}. Neither of you can see the other's posts or send new messages until you unblock.</Notice>

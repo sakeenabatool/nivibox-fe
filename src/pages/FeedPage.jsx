@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { postsApi } from "../api";
 import { getErrorMessage } from "../api/client";
@@ -11,6 +11,7 @@ import PostForm from "../components/PostForm";
 import { moderationMessage } from "../utils/moderation";
 import { useCategories } from "../hooks/useCategories";
 import { mergeById } from "../utils/format";
+import { mentionsAi } from "../utils/mentions";
 
 const PAGE_SIZE = 20;
 
@@ -31,6 +32,7 @@ export default function FeedPage() {
     const [loadingMore, setLoadingMore] = useState(false);
     const [moreError, setMoreError] = useState("");
     const [createNotice, setCreateNotice] = useState("");
+    const [gptPostId, setGptPostId] = useState(null);   // the new post asked GPT: link to where the reply appears
 
     const status = feed.category === category ? "ready" : failure?.category === category ? "error" : "loading";
 
@@ -80,10 +82,11 @@ export default function FeedPage() {
         }
     }
 
-    async function createPost(title, body, postCategory, visibility) {
-        const { post, moderation } = await postsApi.create(title, body, postCategory, visibility);
+    async function createPost(title, body, postCategory, visibility, gptOptions) {
+        const { post, moderation } = await postsApi.create(title, body, postCategory, visibility, gptOptions);
         // E.g. "flagged … hidden until an admin reviews it" or "moderation unavailable".
         setCreateNotice(moderationMessage(moderation) || "");
+        setGptPostId(mentionsAi(post.mentions) ? post.id : null);
 
         if (category && post.category !== category) {
             // The new post is not in the filtered category: show All so it is visible.
@@ -125,6 +128,12 @@ export default function FeedPage() {
                     submitLabel="Publish"
                 />
                 {createNotice && <p className="state state-notice" role="status">{createNotice}</p>}
+                {gptPostId && (
+                    <p className="state state-notice" role="status">
+                        <span className="tag tag-ai">AI</span> GPT will reply in the comments.{" "}
+                        <Link to={`/posts/${gptPostId}`}>Open the post to see its answer</Link>
+                    </p>
+                )}
             </section>
 
             {categories.length > 0 && (

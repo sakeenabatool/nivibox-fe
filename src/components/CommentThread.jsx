@@ -4,12 +4,16 @@ import { Link } from "react-router-dom";
 import { commentsApi } from "../api";
 import { getErrorMessage } from "../api/client";
 import { useAuth } from "../hooks/useAuth";
+import { GptJobsContext, sourceKey, useGptJobs, useGptJobsContext, useOnGptReply } from "../hooks/useGptJobs";
+import { mentionsAi } from "../utils/mentions";
 import { formatDate, mergeById } from "../utils/format";
 import AuditHistory from "./AuditHistory";
 import Avatar from "./Avatar";
 import BodyForm from "./BodyForm";
 import { EmptyState, ErrorMessage, Loader } from "./Feedback";
+import GptJobStatus from "./GptJobStatus";
 import Icon from "./Icon";
+import MentionText from "./MentionText";
 import { ModerationNote, ModerationTags } from "./ModerationBadge";
 import { moderationMessage } from "../utils/moderation";
 
@@ -22,8 +26,14 @@ const COMMENT_FIELD_LABELS = { body: "Comment" };
 /**
  * Top-level comments of a post (GET /posts/:postId/comments) plus the form to
  * add one. `onCountChange(delta)` keeps the post's comment count in sync.
+ *
+ * GPT (Assignment 6): the section polls the post's GPT jobs (useGptJobs) and
+ * shares them with every comment. A GPT reply to the post appears as a new
+ * top-level comment; to a comment, as a reply under it. `post` tells whether
+ * GPT may be mentioned (private posts need the owner's opt-in);
+ * `jobsRefreshKey` changes when the post was saved (it may now mention GPT).
  */
-export function CommentSection({ postId, onCountChange }) {
+export function CommentSection({ postId, post, onCountChange, jobsRefreshKey }) {
     const [comments, setComments] = useState([]);
     const [total, setTotal] = useState(0);
     const [status, setStatus] = useState("loading");
@@ -32,6 +42,27 @@ export function CommentSection({ postId, onCountChange }) {
     const [loadingMore, setLoadingMore] = useState(false);
     const [moreError, setMoreError] = useState("");
     const [notice, setNotice] = useState("");
+    const gpt = useGptJobs(postId);
+    const { refresh: refreshJobs } = gpt;
+    const gptBlockedReason = post && post.visibility === "private" && !post.gptConsent
+        ? "GPT cannot read this private post. Its owner can allow it by editing the post."
+        : undefined;
+
+    useEffect(() => {
+        if (jobsRefreshKey !== undefined) refreshJobs();
+    }, [jobsRefreshKey, refreshJobs]);
+
+    // A GPT answer to the post: reload the first page silently, so it shows.
+    useOnGptReply(gpt.completions, sourceKey("post", postId), (n) => {
+        commentsApi.listForPost(postId, { limit: Math.max(PAGE_SIZE, comments.length + n) })
+            .then(({ items, meta }) => {
+                setComments(items);
+                setTotal(meta.total);
+                setStatus("ready");
+            })
+            .catch(() => {});
+        onCountChange?.(n);
+    });
 
     useEffect(() => {
         let cancelled = false;
@@ -72,8 +103,9 @@ export function CommentSection({ postId, onCountChange }) {
         }
     }
 
-    async function addComment(text) {
-        const { comment, moderation } = await commentsApi.create(postId, text);
+    async function addComment(text, { mentions } = {}) {
+        const { comment, moderation } = await commentsApi.create(postId, text, mentions);
+        if (mentionsAi(comment.mentions)) refreshJobs();
         setNotice(moderationMessage(moderation) || "");
         setComments((prev) => [...prev, comment]);
         setTotal((t) => t + 1);
@@ -87,10 +119,21 @@ export function CommentSection({ postId, onCountChange }) {
     }
 
     return (
+        <GptJobsContext.Provider value={{ ...gpt, gptBlockedReason }}>
         <section className="comments" aria-label="Comments">
             <h3>Comments</h3>
 
-            <BodyForm placeholder="Write a comment…" label="New comment" submitLabel="Comment" submitIcon="comment" pendingLabel="Posting…" onSubmit={addComment} />
+            <GptJobStatus job={gpt.latest.get(sourceKey("post", postId))} onRetry={gpt.retry} />
+            <BodyForm
+                placeholder="Write a comment… Type @ to ask GPT"
+                label="New comment"
+                submitLabel="Comment"
+                submitIcon="comment"
+                pendingLabel="Posting…"
+                onSubmit={addComment}
+                allowMentions
+                gptBlockedReason={gptBlockedReason}
+            />
             {notice && <p className="state state-notice" role="status">{notice}</p>}
 
             {status === "loading" && <Loader text="Loading comments…" />}
@@ -119,6 +162,7 @@ export function CommentSection({ postId, onCountChange }) {
             )}
             <ErrorMessage message={moreError} />
         </section>
+        </GptJobsContext.Provider>
     );
 }
 
@@ -140,6 +184,7 @@ function CommentItem({ comment: initial, postId, depth, onRemoved, onCountChange
     const [showHistory, setShowHistory] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
+    const gpt = useGptJobsContext();
 
     const isAuthor = user && comment.author.id === user.id;
     // moderationStatus is sent to the author only; replies need a published comment.
@@ -159,14 +204,23 @@ function CommentItem({ comment: initial, postId, depth, onRemoved, onCountChange
         }
     }
 
+    // A GPT answer to this comment arrives as a reply: show it.
+    useOnGptReply(gpt?.completions, sourceKey("comment", comment.id), (n) => {
+        setReplyCount((c) => c + n);
+        onCountChange?.(n);
+        setShowReplies(true);
+        loadReplies();
+    });
+
     function toggleReplies() {
         const next = !showReplies;
         setShowReplies(next);
         if (next && replies === null) loadReplies();
     }
 
-    async function addReply(text) {
-        const { comment: reply, moderation } = await commentsApi.reply(comment.id, postId, text);
+    async function addReply(text, { mentions } = {}) {
+        const { comment: reply, moderation } = await commentsApi.reply(comment.id, postId, text, mentions);
+        if (mentionsAi(reply.mentions)) gpt?.refresh();
         setNotice(moderationMessage(moderation) || "");
         setReplying(false);
         setReplyCount((n) => n + 1);
@@ -181,9 +235,10 @@ function CommentItem({ comment: initial, postId, depth, onRemoved, onCountChange
         }
     }
 
-    async function saveEdit(text) {
-        const { comment: updated, moderation } = await commentsApi.update(comment.id, text);
+    async function saveEdit(text, { mentions } = {}) {
+        const { comment: updated, moderation } = await commentsApi.update(comment.id, text, mentions);
         setComment(updated);
+        if (mentionsAi(updated.mentions)) gpt?.refresh();
         setNotice(moderationMessage(moderation) || "");
         setEditing(false);
     }
@@ -214,7 +269,9 @@ function CommentItem({ comment: initial, postId, depth, onRemoved, onCountChange
             <div className="comment-box">
                 <p className="meta byline">
                     <Avatar user={comment.author} size="sm" />
-                    <Link to={`/users/${comment.author.id}`}>{comment.author.name}</Link> · {formatDate(comment.createdAt)}
+                    <Link to={`/users/${comment.author.id}`}>{comment.author.name}</Link>
+                    {comment.aiGenerated && <span className="tag tag-ai" title="Written by GPT, an AI">AI</span>}
+                    {" · "}{formatDate(comment.createdAt)}
                     {depth > 0 && <span className="tag">reply</span>}
                     <ModerationTags status={comment.moderationStatus} />
                 </p>
@@ -230,14 +287,18 @@ function CommentItem({ comment: initial, postId, depth, onRemoved, onCountChange
                         onSubmit={saveEdit}
                         onCancel={() => setEditing(false)}
                         rows={2}
+                        allowMentions
+                        initialMentions={comment.mentions || []}
+                        gptBlockedReason={gpt?.gptBlockedReason}
                     />
                 ) : (
                     <>
-                        <p className="comment-body">{comment.body}</p>
+                        <MentionText className="comment-body" text={comment.body} mentions={comment.mentions} />
                         <ModerationNote status={comment.moderationStatus} reason={comment.moderationReason} />
                     </>
                 )}
                 {notice && <p className="state state-notice" role="status">{notice}</p>}
+                {gpt && <GptJobStatus job={gpt.latest.get(sourceKey("comment", comment.id))} onRetry={gpt.retry} />}
 
                 {!editing && (
                     <div className="comment-actions">
@@ -293,6 +354,8 @@ function CommentItem({ comment: initial, postId, depth, onRemoved, onCountChange
                         onSubmit={addReply}
                         onCancel={() => setReplying(false)}
                         rows={2}
+                        allowMentions
+                        gptBlockedReason={gpt?.gptBlockedReason}
                     />
                 )}
             </div>
