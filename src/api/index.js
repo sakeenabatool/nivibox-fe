@@ -1,0 +1,133 @@
+/**
+ * API functions, one per backend endpoint (see API_CONTRACT.md).
+ * Each returns the `data` (and `meta` for lists) from the response envelope
+ * { success: true, data, meta? } so components never parse envelopes.
+ */
+import client from "./client";
+
+const unwrap = (response) => response.data.data;
+const unwrapList = (response) => ({ items: response.data.data, meta: response.data.meta });
+
+// ---------------------------------------------------------------- auth
+export const authApi = {
+    register: (name, email, password) =>
+        client.post("/auth/register", { name, email, password }).then(unwrap),          // { user, expiresAt }
+    login: (email, password) =>
+        client.post("/auth/login", { email, password }).then(unwrap),                   // { user, expiresAt }
+    logout: () => client.post("/auth/logout").then(unwrap),                             // { message }
+    me: () => client.get("/auth/me").then(unwrap)                                       // { user }
+};
+
+// ---------------------------------------------------------------- users
+export const usersApi = {
+    list: ({ search, limit = 20, offset = 0 } = {}) =>
+        client.get("/users", { params: { search: search || undefined, limit, offset } }).then(unwrapList),
+    get: (id) => client.get(`/users/${id}`).then(unwrap),                               // { user }
+    posts: (id, { limit = 20, offset = 0 } = {}) =>
+        client.get(`/users/${id}/posts`, { params: { limit, offset } }).then(unwrapList),
+    // Own account only: the backend always uses the session user, never an id.
+    updateName: (name) => client.patch("/users/me", { name }).then(unwrap),            // { user }
+    uploadPhoto: (file) => {
+        const form = new FormData();
+        form.append("photo", file);
+        // Overrides the JSON default so Axios sends multipart; the browser adds the boundary.
+        return client.put("/users/me/photo", form, { headers: { "Content-Type": "multipart/form-data" } })
+            .then(unwrap);                                                              // { user }
+    }
+};
+
+// ---------------------------------------------------------------- posts
+export const postsApi = {
+    list: ({ limit = 20, offset = 0,category } = {}) =>
+        client.get("/posts", { params: { limit, offset,category:category||undefined } }).then(unwrapList),
+    get: (id) => client.get(`/posts/${id}`).then(unwrap),                               // { post }
+    // category and visibility ("public" | "private") are optional: omitted →
+    // "General"/"public" on create, unchanged on update.
+    // Both return { post, moderation } (moderation: see API_CONTRACT.md §4.3).
+    create: (title, body, category, visibility) =>
+        client.post("/posts", { title, body, category: category || undefined, visibility: visibility || undefined }).then(unwrap),
+    update: (id, title, body, category, visibility) =>
+        client.put(`/posts/${id}`, { title, body, category: category || undefined, visibility: visibility || undefined }).then(unwrap),
+    remove: (id) => client.delete(`/posts/${id}`).then(unwrap),                          // { id, deleted }
+    like: (id) => client.put(`/posts/${id}/like`).then(unwrap),                         // { postId, likeCount, likedByMe }
+    unlike: (id) => client.delete(`/posts/${id}/like`).then(unwrap),                    // { postId, likeCount, likedByMe }
+    share: (id, userId) => client.post(`/posts/${id}/shares`, { userId }).then(unwrap), // { share, shareCount }
+    // Author only. Save the accepted (possibly edited) summary; sourceHash from the
+    // draft makes the server refuse (409 CONTENT_CHANGED) if the post changed since.
+    saveSummary: (id, summary, sourceHash) =>
+        client.put(`/posts/${id}/summary`, { summary, sourceHash }).then(unwrap),               // { post }
+    clearSummary: (id) => client.delete(`/posts/${id}/summary`).then(unwrap)                    // { post }
+};
+// ---------------------------------------------------------------- categories
+export const categoriesApi = {
+    list: () => client.get("/categories").then(unwrap)                                  // { categories }
+};
+// ---------------------------------------------------------------- comments & replies
+export const commentsApi = {
+    listForPost: (postId, { limit = 20, offset = 0 } = {}) =>
+        client.get(`/posts/${postId}/comments`, { params: { limit, offset } }).then(unwrapList),
+    create: (postId, body) => client.post(`/posts/${postId}/comments`, { body }).then(unwrap), // { comment }
+    listReplies: (commentId, { limit = 50, offset = 0 } = {}) =>
+        client.get(`/comments/${commentId}/replies`, { params: { limit, offset } }).then(unwrapList),
+    reply: (commentId, postId, body) =>
+        client.post(`/comments/${commentId}/replies`, { body, postId }).then(unwrap),    // { comment }
+    update: (id, body) => client.put(`/comments/${id}`, { body }).then(unwrap),          // { comment }
+    remove: (id) => client.delete(`/comments/${id}`).then(unwrap)                         // { id, deleted, deletedReplies }
+};
+
+// ---------------------------------------------------------------- chats
+export const chatsApi = {
+    start: (userId) => client.post("/chats", { userId }).then(unwrap),                   // { chat }
+    list: ({ limit = 50, offset = 0 } = {}) =>
+        client.get("/chats", { params: { limit, offset } }).then(unwrapList),
+    messages: (chatId, { limit = 50, offset = 0 } = {}) =>
+        client.get(`/chats/${chatId}/messages`, { params: { limit, offset } }).then(unwrapList),
+    send: (chatId, body) => client.post(`/chats/${chatId}/messages`, { body }).then(unwrap) // { message }
+};
+
+// ---------------------------------------------------------------- dashboard
+export const dashboardApi = {
+    // Always the signed-in user's own dashboard; period is 7 or 30 (days).
+    get: (period = 7) => client.get("/dashboard", { params: { period } }).then(unwrap)  // see docs/DASHBOARD_API.md
+};
+
+// ---------------------------------------------------------------- audit
+export const auditApi = {
+    // Change history of one record (newest first). Non-admins may only view records they own.
+    history: (table, recordId, { limit = 20, offset = 0 } = {}) =>
+        client.get(`/audit/${table}/${encodeURIComponent(recordId)}`, { params: { limit, offset } }).then(unwrapList)
+};
+
+// ---------------------------------------------------------------- AI (read only: nothing is saved)
+export const aiApi = {
+    // { suggestions: [{ categoryId, reason }] } (at most 3; categoryId is a category name).
+    // Private text needs confirmPrivateSend: true. `signal` (AbortController) cancels the request.
+    suggestCategories: ({ postText, visibility, postId, confirmPrivateSend }, { signal } = {}) =>
+        client.post("/ai/category-suggestions",
+            { postText, visibility, postId, confirmPrivateSend: confirmPrivateSend || undefined },
+            { signal }).then(unwrap),
+    // Author only. { draft: { summary, sourceHash, generatedAt } }; nothing is saved.
+    suggestSummary: (postId, { confirmPrivateSend } = {}, { signal } = {}) =>
+        client.post(`/ai/posts/${postId}/summary-suggestion`, { confirmPrivateSend: confirmPrivateSend || undefined }, { signal })
+            .then(unwrap)
+};
+
+// ---------------------------------------------------------------- admin (role checked by the server on every call)
+export const adminApi = {
+    // Pending posts and comments, oldest first. type: "post" | "comment" | undefined (both).
+    queue: ({ type, limit = 20, offset = 0 } = {}) =>
+        client.get("/admin/moderation/queue", { params: { type: type || undefined, limit, offset } }).then(unwrapList),
+    // decision: "approved" | "rejected"; reason required to reject. contentHash
+    // (from the queue item) makes the server refuse if the author edited it since.
+    decide: (type, id, { decision, reason, contentHash }) =>
+        client.post(`/admin/moderation/${type}/${id}/decision`, { decision, reason: reason || undefined, contentHash })
+            .then(unwrap)                                                                // { decision }
+};
+
+// ---------------------------------------------------------------- blocks
+export const blocksApi = {
+    block: (userId) => client.post(`/blocks/${userId}`).then(unwrap),                    // { block }
+    unblock: (userId) => client.delete(`/blocks/${userId}`).then(unwrap),                // { userId, unblocked }
+    list: ({ limit = 50, offset = 0 } = {}) =>
+        client.get("/blocks", { params: { limit, offset } }).then(unwrapList)
+};

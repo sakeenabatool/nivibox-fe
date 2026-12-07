@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Environment files (credentials) - never commit. Matches backend/.env,
+# frontend/.env and variants such as .env.local; only the templates are kept.
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+dist-ssr/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+e2e/out
+
+# Uploaded profile photos (user content, not source code)
+backend/uploads/
+
+# Archives
+*.zip
