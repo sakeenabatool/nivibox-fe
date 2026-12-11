@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { getErrorMessage } from "../api/client";
 import { useAuth } from "../hooks/useAuth";
+import AppErrorBoundary from "./AppErrorBoundary";
 import Avatar from "./Avatar";
 import Icon from "./Icon";
 
 export default function Layout() {
     const { user, logout } = useAuth();
+    const location = useLocation();
     const navigate = useNavigate();
     const [error, setError] = useState("");
     const [pending, setPending] = useState(false);
@@ -49,7 +51,11 @@ export default function Layout() {
             {error && <p className="state state-error" role="alert">{error}</p>}
 
             <main className="content">
-                <Outlet />
+                {/* A page that fails to render shows a fallback; the navbar stays.
+                    key: navigating to another page clears the error. */}
+                <AppErrorBoundary key={location.pathname}>
+                    <Outlet />
+                </AppErrorBoundary>
             </main>
         </div>
     );

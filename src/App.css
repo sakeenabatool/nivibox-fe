@@ -1587,3 +1587,21 @@ input:disabled {
 @media (prefers-reduced-motion: reduce) {
     .gpt-dots i { animation: none; opacity: 0.7; }
 }
+
+/* Monitoring (Assignment 7) ----------------------------------------------- */
+.error-fallback h1 {
+    margin-top: 0;
+}
+
+.plain-list {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.debug-json {
+    overflow-x: auto;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--bg);
+    font-size: 0.85rem;
+}

@@ -1,9 +1,10 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes, useParams } from "react-router-dom";
+import { Route, useParams } from "react-router-dom";
 
 import Layout from "./components/Layout";
 import { Loader } from "./components/Feedback";
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from "./components/RouteGuards";
+import { SentryRoutes, sentryConfig } from "./monitoring/sentry";
 import BlockedPage from "./pages/BlockedPage";
 import ChatRoomPage from "./pages/ChatRoomPage";
 import ChatsPage from "./pages/ChatsPage";
@@ -21,6 +22,8 @@ import "./App.css";
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 // Admin-only, so ordinary users never download it.
 const AdminReviewPage = lazy(() => import("./pages/AdminReviewPage"));
+// Monitoring test page (Assignment 7): only with VITE_SENTRY_DEBUG_TOOLS=true.
+const SentryDebugPage = lazy(() => import("./pages/SentryDebugPage"));
 
 /*
  * Pages that depend on a URL id are remounted (key) when the id changes, so
@@ -43,8 +46,9 @@ function ChatRoomRoute() {
 }
 
 export default function App() {
+    // SentryRoutes = <Routes> wrapped by Sentry, so traces are named by route pattern.
     return (
-        <Routes>
+        <SentryRoutes>
             <Route element={<Layout />}>
                 <Route element={<PublicOnlyRoute />}>
                     <Route path="/login" element={<LoginPage />} />
@@ -63,6 +67,12 @@ export default function App() {
                     <Route path="/chats" element={<ChatsPage />} />
                     <Route path="/chats/:chatId" element={<ChatRoomRoute />} />
                     <Route path="/blocked" element={<BlockedPage />} />
+                    {sentryConfig.debugTools && (
+                        <Route
+                            path="/debug/sentry"
+                            element={<Suspense fallback={<Loader text="Loading…" />}><SentryDebugPage /></Suspense>}
+                        />
+                    )}
                 </Route>
 
                 <Route element={<AdminRoute />}>
@@ -74,6 +84,6 @@ export default function App() {
 
                 <Route path="*" element={<NotFoundPage />} />
             </Route>
-        </Routes>
+        </SentryRoutes>
     );
 }

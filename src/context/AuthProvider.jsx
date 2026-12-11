@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { authApi } from "../api";
 import { getErrorMessage, setUnauthorizedHandler } from "../api/client";
+import { setMonitoringUser } from "../monitoring/sentry";
 import { AuthContext } from "./authContext";
 
 /**
@@ -29,6 +30,11 @@ export function AuthProvider({ children }) {
 
         return () => { cancelled = true; };
     }, []);
+
+    // Sentry sees the internal user id only, and none after logout or a 401.
+    useEffect(() => {
+        setMonitoringUser(user);
+    }, [user]);
 
     // Any 401 from a protected endpoint means the session ended (expired or
     // logged out elsewhere): drop the user so ProtectedRoute redirects to /login.
