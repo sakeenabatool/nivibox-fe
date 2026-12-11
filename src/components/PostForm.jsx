@@ -1,8 +1,10 @@
 import { useState } from "react";
 
 import { getErrorMessage } from "../api/client";
+import { hasGptToken } from "../utils/mentions";
 import CategorySuggestions from "./CategorySuggestions";
 import Icon from "./Icon";
+import MentionTextarea from "./MentionTextarea";
 
 /**
  * Title, category, visibility and body form for creating and editing posts.
@@ -19,6 +21,10 @@ import Icon from "./Icon";
  * With the picker shown, "Suggest categories" offers AI suggestions; picking
  * one only sets the picker. `postId` (edit form) lets the server apply the
  * saved post's privacy to that request.
+ *
+ * The body supports a selected @GPT mention (Assignment 6). onSubmit also
+ * gets { mentions, gptConsent }. A private post may mention GPT only with
+ * "Allow GPT to read this private post" ticked (gptConsent).
  */
 export default function PostForm({
     initialTitle = "",
@@ -31,12 +37,16 @@ export default function PostForm({
     submitIcon = "publish",
     onSubmit,
     onCancel,
-    resetOnSuccess = true
+    resetOnSuccess = true,
+    initialMentions = [],
+    initialGptConsent = false
 }) {
     const [title, setTitle] = useState(initialTitle);
     const [body, setBody] = useState(initialBody);
     const [pickedCategory, setPickedCategory] = useState(null); // null = not chosen yet
     const [visibility, setVisibility] = useState(initialVisibility);
+    const [selected, setSelected] = useState(() => initialMentions.find((m) => m.type === "ai") || null);
+    const [gptConsent, setGptConsent] = useState(initialGptConsent);
     const [error, setError] = useState("");
     const [pending, setPending] = useState(false);
     const [resetCount, setResetCount] = useState(0);   // new suggestions box after each reset
@@ -52,10 +62,16 @@ export default function PostForm({
         setError("");
 
         try {
-            await onSubmit(title, body, showPicker ? category : undefined, visibility);
+            const mentions = selected && hasGptToken(body) ? [{ userId: selected.userId }] : [];
+            await onSubmit(title, body, showPicker ? category : undefined, visibility, {
+                mentions,
+                gptConsent: visibility === "private" ? gptConsent : undefined
+            });
             if (resetOnSuccess) {
                 setTitle("");
                 setBody("");
+                setSelected(null);
+                setGptConsent(false);
                 setPickedCategory(null);
                 setVisibility("public");
                 setResetCount((n) => n + 1);
@@ -111,11 +127,22 @@ export default function PostForm({
                     <option value="private">Private: only me</option>
                 </select>
             </label>
-            <textarea
+            {visibility === "private" && (
+                <label className="checkbox-field">
+                    <input type="checkbox" checked={gptConsent} onChange={(e) => setGptConsent(e.target.checked)} />
+                    <span>Allow GPT to read this private post and its comments (needed to mention @GPT here)</span>
+                </label>
+            )}
+            <MentionTextarea
                 aria-label="Post body"
                 value={body}
-                onChange={(e) => setBody(e.target.value)}
-                placeholder="What's on your mind?"
+                onChange={setBody}
+                selected={selected}
+                onSelectedChange={setSelected}
+                blockedReason={visibility === "private" && !gptConsent
+                    ? "This post is private: tick \"Allow GPT to read this private post\" to mention GPT."
+                    : undefined}
+                placeholder="What's on your mind? Type @ to ask GPT"
                 maxLength={10000}
                 rows={4}
                 required

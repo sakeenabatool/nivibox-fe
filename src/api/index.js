@@ -44,10 +44,16 @@ export const postsApi = {
     // category and visibility ("public" | "private") are optional: omitted →
     // "General"/"public" on create, unchanged on update.
     // Both return { post, moderation } (moderation: see API_CONTRACT.md §4.3).
-    create: (title, body, category, visibility) =>
-        client.post("/posts", { title, body, category: category || undefined, visibility: visibility || undefined }).then(unwrap),
-    update: (id, title, body, category, visibility) =>
-        client.put(`/posts/${id}`, { title, body, category: category || undefined, visibility: visibility || undefined }).then(unwrap),
+    // extra.mentions: [{ userId }] chosen in the editor (only a SELECTED @GPT
+    // counts); extra.gptConsent: the owner allows GPT to read a private post.
+    create: (title, body, category, visibility, { mentions, gptConsent } = {}) =>
+        client.post("/posts", {
+            title, body, category: category || undefined, visibility: visibility || undefined, mentions, gptConsent
+        }).then(unwrap),
+    update: (id, title, body, category, visibility, { mentions, gptConsent } = {}) =>
+        client.put(`/posts/${id}`, {
+            title, body, category: category || undefined, visibility: visibility || undefined, mentions, gptConsent
+        }).then(unwrap),
     remove: (id) => client.delete(`/posts/${id}`).then(unwrap),                          // { id, deleted }
     like: (id) => client.put(`/posts/${id}/like`).then(unwrap),                         // { postId, likeCount, likedByMe }
     unlike: (id) => client.delete(`/posts/${id}/like`).then(unwrap),                    // { postId, likeCount, likedByMe }
@@ -66,12 +72,12 @@ export const categoriesApi = {
 export const commentsApi = {
     listForPost: (postId, { limit = 20, offset = 0 } = {}) =>
         client.get(`/posts/${postId}/comments`, { params: { limit, offset } }).then(unwrapList),
-    create: (postId, body) => client.post(`/posts/${postId}/comments`, { body }).then(unwrap), // { comment }
+    create: (postId, body, mentions) => client.post(`/posts/${postId}/comments`, { body, mentions }).then(unwrap), // { comment }
     listReplies: (commentId, { limit = 50, offset = 0 } = {}) =>
         client.get(`/comments/${commentId}/replies`, { params: { limit, offset } }).then(unwrapList),
-    reply: (commentId, postId, body) =>
-        client.post(`/comments/${commentId}/replies`, { body, postId }).then(unwrap),    // { comment }
-    update: (id, body) => client.put(`/comments/${id}`, { body }).then(unwrap),          // { comment }
+    reply: (commentId, postId, body, mentions) =>
+        client.post(`/comments/${commentId}/replies`, { body, postId, mentions }).then(unwrap),    // { comment }
+    update: (id, body, mentions) => client.put(`/comments/${id}`, { body, mentions }).then(unwrap), // { comment }
     remove: (id) => client.delete(`/comments/${id}`).then(unwrap)                         // { id, deleted, deletedReplies }
 };
 
@@ -110,6 +116,19 @@ export const aiApi = {
     suggestSummary: (postId, { confirmPrivateSend } = {}, { signal } = {}) =>
         client.post(`/ai/posts/${postId}/summary-suggestion`, { confirmPrivateSend: confirmPrivateSend || undefined }, { signal })
             .then(unwrap)
+};
+
+// ---------------------------------------------------------------- GPT mentions (Assignment 6)
+export const mentionsApi = {
+    // [{ id, name: "GPT", type: "ai" }]: accounts that can be @mentioned.
+    search: (query = "") => client.get("/mentionables", { params: { query } }).then(unwrap)
+};
+
+export const aiJobsApi = {
+    // GPT jobs of a post and its comments: [{ id, sourceType, sourceId, status, responseCommentId, error, canRetry }]
+    listForPost: (postId) => client.get("/ai-mention-jobs", { params: { postId } }).then(unwrap),     // { jobs }
+    get: (id) => client.get(`/ai-mention-jobs/${id}`).then(unwrap),                                   // { job }
+    retry: (id) => client.post(`/ai-mention-jobs/${id}/retry`).then(unwrap)                           // { job }
 };
 
 // ---------------------------------------------------------------- admin (role checked by the server on every call)
