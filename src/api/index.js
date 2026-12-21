@@ -140,7 +140,25 @@ export const adminApi = {
     // (from the queue item) makes the server refuse if the author edited it since.
     decide: (type, id, { decision, reason, contentHash }) =>
         client.post(`/admin/moderation/${type}/${id}/decision`, { decision, reason: reason || undefined, contentHash })
-            .then(unwrap)                                                                // { decision }
+            .then(unwrap),                                                               // { decision }
+    // Sandbox payments. status: pending|paid|failed|expired|partially_refunded|refunded;
+    // from/to: "YYYY-MM-DD" (inclusive). meta: { total, limit, offset, filters, summary }.
+    payments: ({ status, from, to, limit = 20, offset = 0 } = {}) =>
+        client.get("/admin/payments", {
+            params: { status: status || undefined, from: from || undefined, to: to || undefined, limit, offset }
+        }).then(unwrapList),
+    payment: (id) => client.get(`/admin/payments/${id}`).then(unwrap)                 // { payment } with events
+};
+
+// ---------------------------------------------------------------- payments (Stripe SANDBOX, Assignment 8)
+export const paymentsApi = {
+    // { offer: { productCode, name, description, amountMinor, currency, sandbox, enabled },
+    //   badge: { type, active, grantedAt, revokedAt, transactionId }, transactions: [...] } + meta
+    me: ({ limit = 10, offset = 0 } = {}) =>
+        client.get("/payments/me", { params: { limit, offset } }).then((r) => ({ ...r.data.data, meta: r.data.meta })),
+    // Sends NO amount, currency or user: the server sets the price and uses the session user.
+    // { transaction, checkoutUrl, reused }
+    startBadgeCheckout: () => client.post("/payments/badge/checkout", {}).then(unwrap)
 };
 
 // ---------------------------------------------------------------- blocks

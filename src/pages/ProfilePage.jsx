@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { blocksApi, chatsApi, usersApi } from "../api";
 import { getErrorCode, getErrorMessage } from "../api/client";
 import { EmptyState, ErrorMessage, Loader, Notice } from "../components/Feedback";
 import AuditHistory from "../components/AuditHistory";
+import BadgePurchasePanel from "../components/BadgePurchasePanel";
+import OfficialBadge from "../components/OfficialBadge";
 import Avatar from "../components/Avatar";
 import PostCard from "../components/PostCard";
 import ProfileSettings from "../components/ProfileSettings";
@@ -125,6 +127,12 @@ export default function ProfilePage({ userId }) {
             : p)));
     }
 
+    // The purchase panel re-reads the badge from the server (e.g. after the
+    // Stripe webhook): keep the badge next to the name in step with it.
+    const handleBadgeChange = useCallback((active) => {
+        setProfile((p) => (p && p.officialBadge !== active ? { ...p, officialBadge: active } : p));
+    }, []);
+
     const replacePost = (updated) => setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
     function removePost(id) {
         setPosts((prev) => prev.filter((p) => p.id !== id));
@@ -143,6 +151,7 @@ export default function ProfilePage({ userId }) {
                     <Avatar user={profile} size="lg" alt={profile.avatarUrl ? `Profile photo of ${profile.name}` : ""} />
                     <h1>{profile.name}</h1>
                     {profile.isAi && <span className="tag tag-ai">AI</span>}
+                    {profile.officialBadge && <OfficialBadge />}
                 </div>
                 <p className="meta">
                     Joined {formatDate(profile.createdAt)} · {profile.postCount === 1 ? "1 post" : `${profile.postCount} posts`}
@@ -174,6 +183,7 @@ export default function ProfilePage({ userId }) {
                 <ErrorMessage message={actionError} />
             </section>
 
+            {isMe && <BadgePurchasePanel onBadgeChange={handleBadgeChange} />}
             {isMe && <ProfileSettings profile={profile} onChange={handleOwnProfileChange} />}
             {isMe && <AuditHistory userId={profile.id} refreshKey={`${profile.name}|${profile.avatarUrl}`} />}
 

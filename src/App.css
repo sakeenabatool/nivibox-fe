@@ -1605,3 +1605,171 @@ input:disabled {
     background: var(--bg);
     font-size: 0.85rem;
 }
+
+/* Stripe sandbox payments and the official badge (Assignment 8) ---------- */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.tag-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 600;
+}
+
+.tag-badge-note {
+    font-weight: 400;
+    color: #a16207;
+}
+
+.tag-sandbox {
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px dashed #fdba74;
+    font-weight: 600;
+}
+
+.tag-paid {
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.tag-pending {
+    background: var(--notice-soft);
+    color: #92400e;
+}
+
+.tag-muted {
+    background: var(--hover);
+    color: var(--muted);
+}
+
+.badge-panel-head,
+.admin-payments-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.badge-panel h2,
+.admin-payments h1,
+.payment-result h1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.badge-price {
+    margin: 8px 0;
+}
+
+.summary-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+.summary-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.summary-label {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.summary-value {
+    font-size: 1.6rem;
+}
+
+.payment-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.payment-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.payment-filters .form-actions {
+    margin: 0;
+}
+
+.table-wrap {
+    overflow-x: auto;
+    padding: 0;
+}
+
+.payments-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.payments-table th,
+.payments-table td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+}
+
+.payments-table th {
+    color: var(--muted);
+    font-weight: 600;
+    background: var(--bg);
+}
+
+.payments-table tr.selected td {
+    background: var(--accent-soft);
+}
+
+.pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.detail-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 16px;
+    margin: 12px 0;
+}
+
+.detail-list dt {
+    color: var(--muted);
+}
+
+.detail-list dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.event-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}

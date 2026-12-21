@@ -6,7 +6,9 @@ import {
     ArrowLeft01Icon,
     ArrowRight01Icon,
     ArrowTurnBackwardIcon,
+    Award01Icon,
     Camera01Icon,
+    CreditCardIcon,
     Cancel01Icon,
     Clock01Icon,
     Comment01Icon,
@@ -77,7 +79,9 @@ const icons = {
     reject: CancelCircleIcon,
     private: LockIcon,
     alert: Alert02Icon,
-    sparkle: SparklesIcon
+    sparkle: SparklesIcon,
+    payment: CreditCardIcon,
+    badge: Award01Icon    // purchased app badge (never a "verified" checkmark)
 };
 
 /** Decorative icon: hidden from assistive technology; the text label carries the meaning. */

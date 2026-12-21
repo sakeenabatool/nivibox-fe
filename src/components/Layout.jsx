@@ -40,6 +40,7 @@ export default function Layout() {
                         <NavLink to="/blocked"><Icon name="blocked" />Blocked</NavLink>
                         {/* Convenience only: the server rejects non-admins on every admin call. */}
                         {user.role === "admin" && <NavLink to="/admin/review"><Icon name="review" />Review</NavLink>}
+                        {user.role === "admin" && <NavLink to="/admin/payments"><Icon name="payment" />Payments</NavLink>}
                         <NavLink to={`/users/${user.id}`} className="nav-profile"><Avatar user={user} size="sm" />{user.name}</NavLink>
                         <button type="button" className="btn btn-small" onClick={handleLogout} disabled={pending}>
                             <Icon name="logout" />{pending ? "Logging out…" : "Log out"}

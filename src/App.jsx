@@ -22,6 +22,9 @@ import "./App.css";
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 // Admin-only, so ordinary users never download it.
 const AdminReviewPage = lazy(() => import("./pages/AdminReviewPage"));
+const AdminPaymentsPage = lazy(() => import("./pages/AdminPaymentsPage"));
+// Stripe sandbox return page (success_url / cancel_url): shows state only.
+const PaymentResultPage = lazy(() => import("./pages/PaymentResultPage"));
 // Monitoring test page (Assignment 7): only with VITE_SENTRY_DEBUG_TOOLS=true.
 const SentryDebugPage = lazy(() => import("./pages/SentryDebugPage"));
 
@@ -67,6 +70,10 @@ export default function App() {
                     <Route path="/chats" element={<ChatsPage />} />
                     <Route path="/chats/:chatId" element={<ChatRoomRoute />} />
                     <Route path="/blocked" element={<BlockedPage />} />
+                    <Route
+                        path="/payments/result"
+                        element={<Suspense fallback={<Loader text="Loading…" />}><PaymentResultPage /></Suspense>}
+                    />
                     {sentryConfig.debugTools && (
                         <Route
                             path="/debug/sentry"
@@ -79,6 +86,10 @@ export default function App() {
                     <Route
                         path="/admin/review"
                         element={<Suspense fallback={<Loader text="Loading review queue…" />}><AdminReviewPage /></Suspense>}
+                    />
+                    <Route
+                        path="/admin/payments"
+                        element={<Suspense fallback={<Loader text="Loading payments…" />}><AdminPaymentsPage /></Suspense>}
                     />
                 </Route>
 
