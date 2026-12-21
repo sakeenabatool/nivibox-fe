@@ -1,9 +1,10 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes, useParams } from "react-router-dom";
+import { Route, useParams } from "react-router-dom";
 
 import Layout from "./components/Layout";
 import { Loader } from "./components/Feedback";
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from "./components/RouteGuards";
+import { SentryRoutes, sentryConfig } from "./monitoring/sentry";
 import BlockedPage from "./pages/BlockedPage";
 import ChatRoomPage from "./pages/ChatRoomPage";
 import ChatsPage from "./pages/ChatsPage";
@@ -21,6 +22,11 @@ import "./App.css";
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 // Admin-only, so ordinary users never download it.
 const AdminReviewPage = lazy(() => import("./pages/AdminReviewPage"));
+const AdminPaymentsPage = lazy(() => import("./pages/AdminPaymentsPage"));
+// Stripe sandbox return page (success_url / cancel_url): shows state only.
+const PaymentResultPage = lazy(() => import("./pages/PaymentResultPage"));
+// Monitoring test page (Assignment 7): only with VITE_SENTRY_DEBUG_TOOLS=true.
+const SentryDebugPage = lazy(() => import("./pages/SentryDebugPage"));
 
 /*
  * Pages that depend on a URL id are remounted (key) when the id changes, so
@@ -43,8 +49,9 @@ function ChatRoomRoute() {
 }
 
 export default function App() {
+    // SentryRoutes = <Routes> wrapped by Sentry, so traces are named by route pattern.
     return (
-        <Routes>
+        <SentryRoutes>
             <Route element={<Layout />}>
                 <Route element={<PublicOnlyRoute />}>
                     <Route path="/login" element={<LoginPage />} />
@@ -63,6 +70,16 @@ export default function App() {
                     <Route path="/chats" element={<ChatsPage />} />
                     <Route path="/chats/:chatId" element={<ChatRoomRoute />} />
                     <Route path="/blocked" element={<BlockedPage />} />
+                    <Route
+                        path="/payments/result"
+                        element={<Suspense fallback={<Loader text="Loading…" />}><PaymentResultPage /></Suspense>}
+                    />
+                    {sentryConfig.debugTools && (
+                        <Route
+                            path="/debug/sentry"
+                            element={<Suspense fallback={<Loader text="Loading…" />}><SentryDebugPage /></Suspense>}
+                        />
+                    )}
                 </Route>
 
                 <Route element={<AdminRoute />}>
@@ -70,10 +87,14 @@ export default function App() {
                         path="/admin/review"
                         element={<Suspense fallback={<Loader text="Loading review queue…" />}><AdminReviewPage /></Suspense>}
                     />
+                    <Route
+                        path="/admin/payments"
+                        element={<Suspense fallback={<Loader text="Loading payments…" />}><AdminPaymentsPage /></Suspense>}
+                    />
                 </Route>
 
                 <Route path="*" element={<NotFoundPage />} />
             </Route>
-        </Routes>
+        </SentryRoutes>
     );
 }

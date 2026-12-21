@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { getErrorMessage } from "../api/client";
 import { useAuth } from "../hooks/useAuth";
+import AppErrorBoundary from "./AppErrorBoundary";
 import Avatar from "./Avatar";
 import Icon from "./Icon";
 
 export default function Layout() {
     const { user, logout } = useAuth();
+    const location = useLocation();
     const navigate = useNavigate();
     const [error, setError] = useState("");
     const [pending, setPending] = useState(false);
@@ -38,6 +40,7 @@ export default function Layout() {
                         <NavLink to="/blocked"><Icon name="blocked" />Blocked</NavLink>
                         {/* Convenience only: the server rejects non-admins on every admin call. */}
                         {user.role === "admin" && <NavLink to="/admin/review"><Icon name="review" />Review</NavLink>}
+                        {user.role === "admin" && <NavLink to="/admin/payments"><Icon name="payment" />Payments</NavLink>}
                         <NavLink to={`/users/${user.id}`} className="nav-profile"><Avatar user={user} size="sm" />{user.name}</NavLink>
                         <button type="button" className="btn btn-small" onClick={handleLogout} disabled={pending}>
                             <Icon name="logout" />{pending ? "Logging out…" : "Log out"}
@@ -49,7 +52,11 @@ export default function Layout() {
             {error && <p className="state state-error" role="alert">{error}</p>}
 
             <main className="content">
-                <Outlet />
+                {/* A page that fails to render shows a fallback; the navbar stays.
+                    key: navigating to another page clears the error. */}
+                <AppErrorBoundary key={location.pathname}>
+                    <Outlet />
+                </AppErrorBoundary>
             </main>
         </div>
     );

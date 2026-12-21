@@ -1,5 +1,7 @@
 import axios from "axios";
 
+import { reportApiFailure } from "../monitoring/sentry";
+
 /**
  * Single Axios instance for the whole app.
  * - baseURL points at the Express API (override with VITE_API_URL).
@@ -34,6 +36,10 @@ client.interceptors.response.use(
         if (status === 401 && onUnauthorized && !AUTH_PROBES.some((p) => url.startsWith(p))) {
             onUnauthorized();
         }
+
+        // The one place request failures reach Sentry (Assignment 7). Normal
+        // 4xx answers and API errors the backend already reported are skipped.
+        reportApiFailure(error);
 
         return Promise.reject(error);
     }

@@ -35,6 +35,19 @@ export function formatDayRange(start, end) {
     return `${formatDay(start, { withYear: !sameYear })} – ${formatDay(end, { withYear: true })}`;
 }
 
+/**
+ * Formats an integer amount in MINOR units (cents) from the API, e.g.
+ * formatMoney(500, "USD") -> "$5.00". Never does float maths on money.
+ */
+export function formatMoney(minor, currency) {
+    if (!Number.isInteger(minor) || typeof currency !== "string") return "";
+    try {
+        return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(minor / 100);
+    } catch {
+        return `${(minor / 100).toFixed(2)} ${currency}`;
+    }
+}
+
 /** Adds items to a list, skipping any whose id is already present. */
 export function mergeById(existing, incoming) {
     const seen = new Set(existing.map((item) => item.id));
