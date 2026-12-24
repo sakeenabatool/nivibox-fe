@@ -1,0 +1,37 @@
+# Pull-request gate for nivibox-fe (Assignment 9).
+# Checks only: nothing is deployed and no secret is used (the build runs
+# without Sentry credentials, so no source maps are uploaded).
+# The required status check is the job name: frontend-checks.
+name: Frontend checks
+
+on:
+  pull_request:
+    branches: [development, main]
+  push:
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Vite 8, Vitest 5 and jsdom 31 need Node ^22.22 or ^24.15; "22"
+          # resolves to the latest Node 22 LTS release.
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

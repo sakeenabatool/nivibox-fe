@@ -1633,7 +1633,7 @@ input:disabled {
 .tag-sandbox {
     background: #fff7ed;
     color: #c2410c;
-    border: 1px dashed #fdba74;
+    /* Design rule: no coloured borders (found by the e2e design audit, Assignment 9). */
     font-weight: 600;
 }
 

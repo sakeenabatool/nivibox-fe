@@ -59,5 +59,16 @@ export default defineConfig(({ mode }) => {
     // then fails in the browser as a CORS error. Fail loudly instead.
     server: { port: 5173, strictPort: true },
     preview: { port: 5173, strictPort: true },
+    // Vitest (Assignment 9): component tests in a simulated browser. API
+    // modules are mocked in every test, so no request leaves the process.
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.js'],
+      clearMocks: true,
+      restoreMocks: true,
+      include: ['src/**/*.test.{js,jsx}'],
+      // Fixed values instead of whatever a local .env file holds.
+      env: { VITE_SENTRY_DSN: '', VITE_API_URL: 'http://localhost:5000/api' },
+    },
   }
 })
