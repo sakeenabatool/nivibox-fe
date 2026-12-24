@@ -68,13 +68,6 @@ describe('RouteGuards', () => {
     expect(screen.queryByRole('heading', { name: 'Admin review' })).not.toBeInTheDocument()
   })
 
-  // DELIBERATE FAILURE (Assignment 9 red-to-green demo): an ordinary user must
-  // NOT see the admin page, so this expectation is wrong and CI must go red.
-  it('DEMO (deliberately wrong): an ordinary user can see the admin page', () => {
-    renderAt('/admin/review', signedIn(USER))
-    expect(screen.getByRole('heading', { name: 'Admin review' })).toBeInTheDocument()
-  })
-
   it('an admin can see the admin page', () => {
     renderAt('/admin/review', signedIn(ADMIN))
     expect(screen.getByRole('heading', { name: 'Admin review' })).toBeInTheDocument()
