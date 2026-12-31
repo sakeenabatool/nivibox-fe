@@ -12,8 +12,12 @@ import {
     Cancel01Icon,
     Clock01Icon,
     Comment01Icon,
+    Copy01Icon,
     Delete02Icon,
+    Download01Icon,
     HistoryIcon,
+    Key01Icon,
+    Link01Icon,
     FavouriteIcon,
     Home01Icon,
     Login01Icon,
@@ -81,6 +85,10 @@ const icons = {
     alert: Alert02Icon,
     sparkle: SparklesIcon,
     payment: CreditCardIcon,
+    connect: Link01Icon,
+    copy: Copy01Icon,
+    download: Download01Icon,
+    key: Key01Icon,
     badge: Award01Icon    // purchased app badge (never a "verified" checkmark)
 };
 

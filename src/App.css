@@ -1773,3 +1773,99 @@ input:disabled {
     flex-direction: column;
     gap: 6px;
 }
+
+/* Agent connections (Assignment 10) -------------------------------------- */
+.connections {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.connection-grid {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.connection-card {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.connection-card h4 {
+    margin: 10px 0 0;
+    font-size: 1rem;
+}
+
+.connection-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.connection-logo {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+
+/* OpenAI publishes ChatGPT as logo + name with built-in clear space: never crop it. */
+.connection-logo-wide {
+    width: 131px;
+}
+
+.connection-steps ol {
+    margin: 12px 0 0;
+    padding-left: 20px;
+}
+
+.connection-steps li {
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
+}
+
+.connection-steps li > .btn,
+.pairing {
+    margin-top: 8px;
+}
+
+.connection-steps a.btn {
+    display: flex;
+    width: fit-content;
+}
+
+.pairing-code {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.snippet {
+    margin-top: 8px;
+}
+
+.snippet pre {
+    overflow-x: auto;
+    margin: 0 0 8px;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--bg);
+    font-size: 0.85rem;
+    white-space: pre;
+}
+
+.snippet .hint {
+    margin-left: 8px;
+}
+
+.approval-post {
+    margin: 12px 0;
+    padding: 14px;
+    border-radius: 8px;
+    background: var(--bg);
+    overflow-wrap: anywhere;
+}

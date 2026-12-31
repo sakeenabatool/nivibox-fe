@@ -3,7 +3,7 @@
  * Each returns the `data` (and `meta` for lists) from the response envelope
  * { success: true, data, meta? } so components never parse envelopes.
  */
-import client from "./client";
+import client, { API_BASE_URL } from "./client";
 
 const unwrap = (response) => response.data.data;
 const unwrapList = (response) => ({ items: response.data.data, meta: response.data.meta });
@@ -159,6 +159,19 @@ export const paymentsApi = {
     // Sends NO amount, currency or user: the server sets the price and uses the session user.
     // { transaction, checkoutUrl, reused }
     startBadgeCheckout: () => client.post("/payments/badge/checkout", {}).then(unwrap)
+};
+
+// ---------------------------------------------------------------- agent connections (Assignment 10)
+export const integrationsApi = {
+    // { connections: [{ provider, status, connectionId, connectedAt, lastUsedAt, expiresAt }], setup } (never a credential)
+    list: () => client.get("/integrations").then(unwrap),
+    // { provider, code, expiresAt }: shown once and kept only in memory.
+    createPairingCode: (provider) => client.post("/integrations/pairing-codes", { provider }).then(unwrap),
+    disconnect: (connectionId) => client.delete(`/integrations/${connectionId}`).then(unwrap),
+    claudePackageUrl: `${API_BASE_URL}/integrations/claude-package`,
+    getDeleteApproval: (id) => client.get(`/integrations/delete-approvals/${id}`).then(unwrap),          // { approval }
+    approveDelete: (id) => client.post(`/integrations/delete-approvals/${id}/approve`).then(unwrap),     // { approval }
+    declineDelete: (id) => client.delete(`/integrations/delete-approvals/${id}`).then(unwrap)
 };
 
 // ---------------------------------------------------------------- blocks
