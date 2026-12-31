@@ -114,6 +114,21 @@ describe('PostForm', () => {
       { mentions: [{ userId: 99 }], gptConsent: true })
   })
 
+  it('keeps the caret in place when typing continues before the next animation frame', async () => {
+    const frames = []
+    vi.stubGlobal('requestAnimationFrame', (callback) => frames.push(callback))
+    try {
+      const { user, body } = renderForm()
+      await typeMention(user, body)
+      await user.keyboard('{Enter}w')
+      frames.forEach((callback) => callback())
+      await user.keyboard('hat')
+      expect(body).toHaveValue('@GPT what')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('a private post without consent sends gptConsent false and no mention, even with "@GPT" typed by hand', async () => {
     const { user, onSubmit, title, body, visibility, submit } = renderForm()
     await user.type(title, 'Private')
