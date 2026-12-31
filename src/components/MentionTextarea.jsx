@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { hasGptToken, loadMentionables, splitMentions } from "../utils/mentions";
 
@@ -17,6 +17,7 @@ import { hasGptToken, loadMentionables, splitMentions } from "../utils/mentions"
 export default function MentionTextarea({ value, onChange, selected, onSelectedChange, blockedReason, ...textareaProps }) {
     const textareaRef = useRef(null);
     const backdropRef = useRef(null);
+    const pendingCaret = useRef(null);           // where the caret goes after a pick
     const [options, setOptions] = useState([]);
     const [menu, setMenu] = useState(null);      // { start, query } while "@..." is being typed
     const [active, setActive] = useState(0);
@@ -27,6 +28,16 @@ export default function MentionTextarea({ value, onChange, selected, onSelectedC
         loadMentionables().then((list) => { if (live) setOptions(list); });
         return () => { live = false; };
     }, []);
+
+    // Place the caret as soon as the picked text is in the textarea. Waiting for
+    // an animation frame let a fast next keystroke land in the wrong place.
+    useLayoutEffect(() => {
+        if (pendingCaret.current === null) return;
+        const caret = pendingCaret.current;
+        pendingCaret.current = null;
+        textareaRef.current.focus();
+        textareaRef.current.setSelectionRange(caret, caret);
+    });
 
     const matches = menu ? options.filter((o) => o.name.toLowerCase().startsWith(menu.query.toLowerCase())) : [];
     const open = matches.length > 0;
@@ -54,15 +65,11 @@ export default function MentionTextarea({ value, onChange, selected, onSelectedC
         const el = textareaRef.current;
         const token = `@${option.name} `;
         const next = value.slice(0, menu.start) + token + value.slice(el.selectionStart);
-        const caret = menu.start + token.length;
+        pendingCaret.current = menu.start + token.length;
 
         onChange(next);
         onSelectedChange({ userId: option.id, name: option.name, type: option.type });
         setMenu(null);
-        requestAnimationFrame(() => {
-            el.focus();
-            el.setSelectionRange(caret, caret);
-        });
     }
 
     function handleKeyDown(event) {

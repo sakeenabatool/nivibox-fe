@@ -4,6 +4,7 @@ import { usersApi } from "../api";
 import { getErrorCode, getErrorMessage } from "../api/client";
 import { formatDate } from "../utils/format";
 import Avatar from "./Avatar";
+import ConnectionSettings from "./ConnectionSettings";
 import Icon from "./Icon";
 
 // Mirrors the backend rules (the backend is the authority; these only give
@@ -15,8 +16,8 @@ const MAX_NAME = 100;
 const inCooldown = (iso) => Boolean(iso) && Date.parse(iso) > Date.now();
 
 /**
- * Account settings shown only on your own profile: profile photo and display
- * name. `onChange(user)` receives the updated own-profile object from the API.
+ * Account settings shown only on your own profile: profile photo, display name
+ * and agent connections. `onChange(user)` receives the updated own-profile object from the API.
  */
 export default function ProfileSettings({ profile, onChange }) {
     return (
@@ -24,6 +25,7 @@ export default function ProfileSettings({ profile, onChange }) {
             <h2>Account settings</h2>
             <PhotoSettings profile={profile} onChange={onChange} />
             <NameSettings profile={profile} onChange={onChange} />
+            <ConnectionSettings />
         </section>
     );
 }

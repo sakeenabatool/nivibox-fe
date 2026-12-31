@@ -12,6 +12,7 @@ import FeedPage from "./pages/FeedPage";
 import LoginPage from "./pages/LoginPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PostPage from "./pages/PostPage";
+import DeleteApprovalPage from "./pages/DeleteApprovalPage";
 import ProfilePage from "./pages/ProfilePage";
 import RegisterPage from "./pages/RegisterPage";
 import UsersPage from "./pages/UsersPage";
@@ -48,6 +49,11 @@ function ChatRoomRoute() {
     return <ChatRoomPage key={chatId} chatId={chatId} />;
 }
 
+function DeleteApprovalRoute() {
+    const { approvalId } = useParams();
+    return <DeleteApprovalPage key={approvalId} approvalId={approvalId} />;
+}
+
 export default function App() {
     // SentryRoutes = <Routes> wrapped by Sentry, so traces are named by route pattern.
     return (
@@ -70,6 +76,7 @@ export default function App() {
                     <Route path="/chats" element={<ChatsPage />} />
                     <Route path="/chats/:chatId" element={<ChatRoomRoute />} />
                     <Route path="/blocked" element={<BlockedPage />} />
+                    <Route path="/integrations/delete-approvals/:approvalId" element={<DeleteApprovalRoute />} />
                     <Route
                         path="/payments/result"
                         element={<Suspense fallback={<Loader text="Loading…" />}><PaymentResultPage /></Suspense>}
